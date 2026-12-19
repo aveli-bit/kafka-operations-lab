@@ -1,0 +1,31 @@
+name: Kafka operations experiment
+on:
+  push:
+    paths:
+      - 'docker-compose.yml'
+      - 'clients/**'
+      - '*.sh'
+      - '.github/workflows/experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ROLLING: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -o pipefail
+          bash experiment.sh 2>&1 | tee /tmp/operations.txt
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: experiment
+          path: /tmp/operations.txt
+      - if: failure()
+        run: docker compose logs --no-color --tail=100
+      - if: always()
+        run: docker compose down -v
