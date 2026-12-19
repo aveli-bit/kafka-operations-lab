@@ -53,9 +53,11 @@ write before_failure
 echo '=== ACL denied ==='
 set +e
 denied=$(printf 'forbidden\n' | cli kafka-console-producer.sh --bootstrap-server "$boot" \
-    --topic orders --producer.config /clients/analyst.properties --sync 2>&1)
+    --topic orders --producer.config /clients/analyst.properties \
+    --producer-property enable.idempotence=false --sync 2>&1)
 set -e
-printf '%s\n' "$denied" | grep -m1 'TopicAuthorizationException'
+printf '%s\n' "$denied"
+grep -q 'TopicAuthorizationException' <<< "$denied"
 
 echo '=== Incident: leader killed ==='
 leader=$(awk '/Partition: 0/ {for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}' <<< "$baseline")
